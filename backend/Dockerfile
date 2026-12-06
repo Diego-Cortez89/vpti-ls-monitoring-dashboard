@@ -2,9 +2,9 @@ FROM python:3.12-slim
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
 WORKDIR /app
 
-# Salin requirements dan seluruh isi folder saat ini
-COPY requirements .
-RUN pip install --no-cache-dir -r requirements
+# Salin requirements.txt dan seluruh isi folder saat ini
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
 
