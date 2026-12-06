@@ -4,7 +4,7 @@ WORKDIR /app
 
 # Karena isi repository Anda di root adalah file-file yang ada di dalam folder backend,
 # kita salin requirements.txt langsung dari root folder saat ini.
-COPY requirements.txt .
+COPY backend/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 # Salin semua file kode ke /app
@@ -19,4 +19,4 @@ HEALTHCHECK --interval=30s --timeout=5s --retries=3 CMD python -c "import urllib
 
 # Karena semua file python (main.py, config.py) ada di level root /app, 
 # kita cukup panggil main:app secara langsung tanpa awalan backend.
-CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers"]
+CMD ["uvicorn", "backend.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers"]
