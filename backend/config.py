@@ -1,23 +1,19 @@
 import os
-from vault_client import get_secret
 
 ENV = os.getenv("ENV", "development")  # development | production
-if ENV == "production" and not os.getenv("VAULT_ADDR"):
-    raise RuntimeError("Produksi: VAULT_ADDR wajib diisi, secret tidak boleh dibaca dari environment biasa")
-
-import os
-from vault_client import get_secret
-
-ENV = os.getenv("ENV", "development")
-
-if ENV == "production" and not os.getenv("VAULT_ADDR"):
-    raise RuntimeError(
-        "Production wajib menggunakan VAULT_ADDR"
-    )
 
 DEFAULT_SECRET = "ganti-secret-ini-di-produksi"
 
-JWT_SECRET = get_secret("jwt_secret", DEFAULT_SECRET)
+# Ambil JWT secret langsung dari environment variable 'JWT_SECRET'
+# Jika tidak ada, gunakan DEFAULT_SECRET
+JWT_SECRET = os.getenv("JWT_SECRET", DEFAULT_SECRET)
+
+# Validasi Keamanan: Di mode production, JWT_SECRET wajib diisi dan tidak boleh pakai default
+if ENV == "production":
+    if not JWT_SECRET or JWT_SECRET == DEFAULT_SECRET:
+        raise RuntimeError(
+            "Keamanan Produksi: Variabel lingkungan 'JWT_SECRET' wajib diatur dengan nilai yang kuat dan unik!"
+        )
 
 CORS_ORIGINS = [
     o.strip()
@@ -33,7 +29,6 @@ MAX_UPLOAD_MB = int(os.getenv("MAX_UPLOAD_MB", "5"))
 SLA_SCAN_SECONDS = int(os.getenv("SLA_SCAN_SECONDS", "300"))
 
 SEED_DEMO = os.getenv("SEED_DEMO", "1") == "1"
-
 
 ENABLE_DOCS = os.getenv(
     "ENABLE_DOCS",
