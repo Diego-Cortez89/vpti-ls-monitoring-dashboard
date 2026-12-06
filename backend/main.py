@@ -7,7 +7,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 import config
 from database import Base, engine, get_db, SessionLocal
-from routers import auth_users, ls, monitoring, reports
+from routers import auth_users, exports, ls, monitoring, reports
 from seed import bootstrap
 from sla import scan_sla
 
@@ -65,7 +65,7 @@ async def unhandled(request: Request, exc: Exception):
     log.exception("Unhandled error on %s", request.url.path)
     return JSONResponse({"detail": "Terjadi kesalahan pada server"}, status_code=500)
 
-for r in (auth_users.router, ls.router, monitoring.router, reports.router):
+for r in (auth_users.router, ls.router, monitoring.router, reports.router, exports.router):
     app.include_router(r)
 
 @app.get("/api/health")

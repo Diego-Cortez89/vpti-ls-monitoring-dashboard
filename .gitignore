@@ -24,3 +24,23 @@ Thumbs.db
 # Build
 dist/
 build/
+
+# Backup and temporary files
+*.bak
+*.db.bak
+*.old
+*-old.*
+*-old2.*
+
+# Frontend dependencies
+node_modules/
+
+# Python environments
+.venv/
+
+# SQLite
+*.sqlite
+
+# Environment secrets
+*.pem
+*.key

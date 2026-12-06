@@ -11,6 +11,7 @@ from database import get_db
 from models import LS, PI, Revision, Attachment, User
 from security import current_user, require_roles
 from services import audit, notify, set_stage, add_version
+from sla import sla_info, issued_on_time
 from views import ls_row, iso
 from workflow import STAFF, APPROVER, run_action, available_actions
 
@@ -74,6 +75,16 @@ def build_detail(l, user):
             "can_revise": user.role in STAFF and l.stage not in ("Terbit", "Revisi") and not pending,
             "can_upload": user.role in STAFF and l.stage != "Terbit"}
 
+def sla_bucket(l):
+    """Kelompok SLA untuk filter: LS aktif memakai status tahap berjalan;
+    LS terbit: sesuai SLA semua tahap -> ok, ada tahap melewati batas -> breach (sama dengan donat dashboard)."""
+    info = sla_info(l)
+    if info:
+        return info["status"]
+    if l.stage == "Terbit" and l.issued_at:
+        return "ok" if issued_on_time(l) else "breach"
+    return None
+
 @router.get("/ls")
 def list_ls(search: str = "", stage: str = "", today: bool = False, sla: str = "", officer: str = "",
             db: Session = Depends(get_db), _=Depends(current_user)):
@@ -87,10 +98,10 @@ def list_ls(search: str = "", stage: str = "", today: bool = False, sla: str = "
         q = q.filter(LS.officer == officer)
     if today:
         q = q.filter(LS.submitted_at >= datetime.combine(datetime.now().date(), time.min))
-    rows = [ls_row(l) for l in q.order_by(LS.submitted_at.desc()).all()]
+    items = q.order_by(LS.submitted_at.desc()).all()
     if sla:
-        rows = [r for r in rows if r["sla"] and r["sla"]["status"] == sla]
-    return rows
+        items = [l for l in items if sla_bucket(l) == sla]
+    return [ls_row(l) for l in items]
 
 @router.get("/ls/{ls_id}")
 def ls_detail(ls_id: int, db: Session = Depends(get_db), user: User = Depends(current_user)):

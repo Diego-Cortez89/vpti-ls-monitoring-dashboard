@@ -1,1 +1,72 @@
 @import "tailwindcss";
+
+:root {
+  --ink: #0c1f33;
+  --navy: #12304d;
+  --signal: #38bdf8;
+  --paper: #eef2f6;
+}
+
+html, body {
+  font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+}
+body { background: var(--paper); color: #0f172a; }
+
+/* ---------- Halaman login ---------- */
+/* Jalur tahapan LS: satu-satunya gerak di halaman, sekali saat dibuka */
+.track-line {
+  stroke-dasharray: 1200;
+  animation: track-draw 1.6s ease-out both;
+}
+@keyframes track-draw {
+  from { stroke-dashoffset: 1200; }
+  to { stroke-dashoffset: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .track-line { animation: none; }
+}
+
+/* ---------- Layout aplikasi ---------- */
+.app-band {
+  position: relative;
+  z-index: 20;
+  background:
+    radial-gradient(700px 240px at 8% -40%, rgba(56, 189, 248, .22), transparent 60%),
+    linear-gradient(135deg, var(--ink), var(--navy));
+  border-bottom: 1px solid rgba(255, 255, 255, .08);
+  box-shadow: 0 8px 24px -16px rgba(12, 31, 51, .6);
+}
+
+/* ---------- Dashboard bergaya kaca (glass) ---------- */
+.dash-bg {
+  background:
+    radial-gradient(900px 600px at 8% 0%, rgba(56, 189, 248, .26), transparent 60%),
+    radial-gradient(800px 600px at 95% 18%, rgba(99, 102, 241, .28), transparent 60%),
+    radial-gradient(900px 700px at 50% 100%, rgba(20, 184, 166, .20), transparent 60%),
+    linear-gradient(160deg, #0a1424 0%, #0d1b33 50%, #09111f 100%);
+  background-attachment: fixed;
+}
+.dash-bg .app-band {
+  background: rgba(8, 17, 31, .55);
+  backdrop-filter: blur(18px) saturate(140%);
+}
+.orb {
+  position: fixed;
+  border-radius: 9999px;
+  filter: blur(90px);
+  opacity: .32;
+  pointer-events: none;
+  animation: drift 26s ease-in-out infinite alternate;
+}
+@keyframes drift {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to { transform: translate3d(48px, -36px, 0) scale(1.15); }
+}
+.rise { animation: rise .6s cubic-bezier(.2, .7, .2, 1) both; }
+@keyframes rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .orb, .rise { animation: none; }
+}

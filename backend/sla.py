@@ -16,6 +16,27 @@ def sla_info(ls, now=None):
     status = "breach" if pct > 1 else "warning" if pct >= 0.8 else "ok"
     return {"status": status, "elapsed_h": round(elapsed, 1), "limit_h": limit, "pct": round(pct * 100)}
 
+def sla_met(ls):
+    """True bila setiap tahap yang sudah dilalui selesai dalam batas SLA tahap itu.
+    Lama tahap = selisih waktu masuk tahap dengan waktu masuk tahap berikutnya (dari riwayat).
+    None bila riwayat belum cukup untuk dinilai."""
+    hist = sorted(ls.history, key=lambda h: h.at)
+    if len(hist) < 2:
+        return None
+    for cur, nxt in zip(hist, hist[1:]):
+        limit = SLA_HOURS.get(cur.to_stage)
+        if limit and (nxt.at - cur.at).total_seconds() / 3600 > limit:
+            return False
+    return True
+
+def issued_on_time(ls):
+    """LS terbit dianggap sesuai SLA bila tidak ada tahap yang melewati batasnya.
+    Cadangan bila riwayat kosong: terbit sebelum due_at."""
+    met = sla_met(ls)
+    if met is not None:
+        return met
+    return bool(ls.issued_at and ls.due_at and ls.issued_at <= ls.due_at)
+
 def scan_sla(db):
     """Buat notifikasi untuk LS yang hampir/melewati SLA (tanpa duplikat)."""
     now, created = datetime.now(), 0

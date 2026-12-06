@@ -4,3 +4,31 @@ __pycache__
 tests
 test_uploads
 uploads
+
+# Environment and secrets
+.env
+.env.*
+*.pem
+*.key
+*.crt
+
+# Local database and backups
+*.db
+*.sqlite
+*.sqlite3
+*.bak
+*.old
+
+# Python cache and environments
+.venv
+venv
+__pycache__
+*.pyc
+
+# Logs
+*.log
+
+# Uploads and tests
+uploads
+test_uploads
+tests

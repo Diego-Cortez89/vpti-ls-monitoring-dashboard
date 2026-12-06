@@ -7,7 +7,7 @@ from config import SLA_HOURS
 from database import get_db
 from models import LS, STAGES, Notification, NotificationRead, Revision, User
 from security import current_user, require_roles
-from sla import sla_info, scan_sla
+from sla import sla_info, scan_sla, issued_on_time
 from views import ls_row, iso
 
 router = APIRouter(prefix="/api")
@@ -20,11 +20,14 @@ def summary(db: Session = Depends(get_db), _=Depends(current_user)):
     by_stage = dict(db.query(LS.stage, func.count(LS.id)).group_by(LS.stage).all())
     active = db.query(LS).filter(LS.stage != "Terbit").all()
     sla = Counter(sla_info(l, now)["status"] for l in active)
+    issued_ls = db.query(LS).options(joinedload(LS.history)).filter(LS.stage == "Terbit").all()
+    ontime = sum(1 for l in issued_ls if issued_on_time(l))
     return {
         "total": count(), "today": count(LS.submitted_at >= start), "issued_today": count(LS.issued_at >= start),
         "overdue": count(LS.stage != "Terbit", LS.due_at < now), "pending_approval": count(LS.stage == "Menunggu Approval"),
         "pending_revisions": db.query(func.count(Revision.id)).filter(Revision.status == "Diajukan").scalar(),
         "sla": {k: sla.get(k, 0) for k in ("ok", "warning", "breach")},
+        "issued": {"ontime": ontime, "late": len(issued_ls) - ontime},
         "stages": [{"stage": s, "count": by_stage.get(s, 0)} for s in STAGES],
     }
 
@@ -49,14 +52,14 @@ def sla_scan(db: Session = Depends(get_db), _=Depends(require_roles("admin", "su
 @router.get("/stats")
 def stats(db: Session = Depends(get_db), _=Depends(current_user)):
     now = datetime.now()
-    rows = db.query(LS).options(joinedload(LS.pi)).all()
+    rows = db.query(LS).options(joinedload(LS.pi), joinedload(LS.history)).all()
     today = now.date()
     days = [today - timedelta(days=i) for i in range(13, -1, -1)]
     sub = Counter(l.submitted_at.date() for l in rows)
     iss = Counter(l.issued_at.date() for l in rows if l.issued_at)
     done = [l for l in rows if l.issued_at]
     avg = round(sum((l.issued_at - l.submitted_at).total_seconds() for l in done) / 3600 / len(done), 1) if done else 0
-    comp = round(100 * sum(1 for l in done if l.issued_at <= l.due_at) / len(done)) if done else None
+    comp = round(100 * sum(1 for l in done if issued_on_time(l)) / len(done)) if done else None
     off = defaultdict(lambda: {"total": 0, "issued": 0, "breach": 0})
     cust = Counter()
     for l in rows:
