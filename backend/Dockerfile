@@ -18,3 +18,6 @@ HEALTHCHECK --interval=30s --timeout=5s --retries=3 CMD python -c "import urllib
 
 # Panggil langsung main:app karena file main.py sudah berada di level /app
 CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers"]
+
+# Jalankan script vault_init.py terlebih dahulu, lalu jalankan uvicorn
+CMD python scripts/vault_init.py && uvicorn main:app --host 0.0.0.0 --port 8000 --proxy-headers
