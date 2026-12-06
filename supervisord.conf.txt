@@ -1,0 +1,39 @@
+[supervisord]
+nodaemon=true
+user=root
+logfile=/dev/stdout
+logfile_maxbytes=0
+
+# 1. Jalankan HashiCorp Vault
+[program:vault]
+command=vault server -dev -dev-root-token-id="root-token-anda" -dev-listen-address="127.0.0.1:8200"
+autostart=true
+autorestart=true
+stdout_logfile=/dev/stdout
+stdout_logfile_maxbytes=0
+stderr_logfile=/dev/stderr
+stderr_logfile_maxbytes=0
+
+# 2. Jalankan Python FastAPI (misal di port internal 8000)
+[program:fastapi]
+command=uvicorn main:app --host 127.0.0.1 --port 8000
+directory=/app/fastapi
+autostart=true
+autorestart=true
+environment=VAULT_ADDR="http://127.0.0.1:8200",VAULT_TOKEN="root-token-anda"
+stdout_logfile=/dev/stdout
+stdout_logfile_maxbytes=0
+stderr_logfile=/dev/stderr
+stderr_logfile_maxbytes=0
+
+# 3. Jalankan Aplikasi Go (misal sebagai pintu utama di port publik 7860)
+[program:golang]
+command=/app/go-app
+directory=/app
+autostart=true
+autorestart=true
+environment=PORT="7860",VAULT_ADDR="http://127.0.0.1:8200",VAULT_TOKEN="root-token-anda",FASTAPI_URL="http://127.0.0.1:8000"
+stdout_logfile=/dev/stdout
+stdout_logfile_maxbytes=0
+stderr_logfile=/dev/stderr
+stderr_logfile_maxbytes=0
